@@ -321,6 +321,8 @@ html.sem-js .sem-js-aviso { display: grid; place-items: center; min-height: 100v
 :where(#app) :is(ul, ol) { padding: 0; list-style: none; }
 :where(#app) button { cursor: pointer; }
 :where(#app) button:disabled { cursor: not-allowed; }
+/* o toque duplo num botão não dá zoom no celular */
+:where(#app, .modal-fundo, .menu-conta, .paleta-fundo, .origem, .reserva) button { touch-action: manipulation; }
 /* os elementos que saem do #app (modal, menu, paleta, dica) herdam a mesma base */
 :where(.modal-fundo, .menu-conta, .paleta-fundo, .origem, .dica, .toast, .reserva) :is(button, input, select, textarea) { font: inherit; color: inherit; }
 :where(.modal-fundo, .menu-conta, .paleta-fundo, .origem, .dica, .toast, .reserva) :is(h1, h2, h3, p, ul, ol, dl, dd, pre) { margin: 0; }
@@ -467,9 +469,15 @@ html[data-vt="tema"]::view-transition-new(root) { z-index: 2; }
   .nav-item { flex: 1; min-width: 0; height: 48px; }
   .nav-item.ativo::before { display: none; }
   .cab-avatar { display: inline-flex; }
-  .cabecalho { padding: 0 14px; }
-  .cab-dir { gap: 8px; }
-  .cab-dir .selo-ilustrativo span:last-child { display: none; }
+  .cabecalho { padding: 0 14px; gap: 12px; }
+  .cab-dir { gap: 6px; }
+  /* no celular o selo encurta para "Ilustrativo" ao lado do ícone, em vez de ficar só com o ícone */
+  .cab-dir .selo-ilustrativo .selo-txt { display: none; }
+  .cab-dir .selo-ilustrativo .selo-txt-curto { display: inline; }
+  /* Com o selo "Ilustrativo" e os alvos de toque de 44 px, sobram cerca de 100 px para o título: ele passa a 18 px,
+     em até duas linhas, e o cadeado das bases sai do cabeçalho, porque no celular ele já estava sem o texto */
+  .cab-titulo { font-size: 18px; line-height: 22px; }
+  .cab-bases { display: none; }
   .conteudo { padding: 16px 14px 84px; }
   .titulo-tela { font-size: 24px; line-height: 28px; }
   .esq-grade { grid-template-columns: minmax(0, 1fr); }
@@ -542,7 +550,10 @@ select.controle { appearance: none; padding-right: 30px; background-image: linea
 /* ---------------------------------------------------------------- selos */
 .selo { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--r-pilula); background: transparent; font: 500 12px/16px var(--f-texto); white-space: nowrap; cursor: default; }
 .selo-ilustrativo { border: 1px dashed var(--traco-forte); color: var(--tinta-3); }
-.selo-leitura { display: inline-flex; align-items: center; color: var(--tinta-3); cursor: default; }
+.selo-txt-curto { display: none; }
+.selo-leitura { display: inline-flex; align-items: center; gap: 6px; color: var(--tinta-3); cursor: default; }
+.selo-leitura-txt { display: none; font: 500 12px/16px var(--f-texto); white-space: nowrap; }
+@media (min-width: 1280px) { .selo-leitura-txt { display: inline; } }
 .selo-ia { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 3px 10px; border-radius: var(--r-pilula); background: var(--ouro-suave); color: var(--ouro-texto); font: 600 12px/16px var(--f-texto); }
 .avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--cor) 16%, transparent); box-shadow: 0 0 0 2px var(--cor); color: var(--tinta); font-weight: 650; letter-spacing: 0.02em; }
 
@@ -861,7 +872,8 @@ select.controle { appearance: none; padding-right: 30px; background-image: linea
 .kpis-sim { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @container (max-width: 820px) { .kpis-sim { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 420px) { .kpis-sim { grid-template-columns: minmax(0, 1fr); } }
-.kpi-s { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: var(--r-cartao); background: var(--papel); border: 1px solid var(--traco); border-top: 3px solid var(--rumo); box-shadow: var(--sombra-1); min-width: 0; }
+/* borda uniforme, como os KPIs da Visão geral: a faixa de 3 px no topo se curvava no raio do cartão */
+.kpi-s { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: var(--r-cartao); background: var(--papel); border: 1px solid var(--traco); box-shadow: var(--sombra-1); min-width: 0; }
 .kpi-s-rot { font: 600 12px/16px var(--f-texto); color: var(--tinta-2); }
 .kpi-s-num { font: 600 clamp(20px, 1.8vw, 28px)/1.1 var(--f-num); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .lista-cenarios { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -909,8 +921,9 @@ select.controle { appearance: none; padding-right: 30px; background-image: linea
 
 .min-area { min-width: 0; }
 .min-doc { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-/* o selo da IA fica numa linha só dele; embaixo, as contagens à esquerda e as ações à direita */
-.min-barra { display: flex; justify-content: space-between; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+/* o selo da IA fica numa linha só dele; embaixo, as contagens à esquerda e as ações à direita. A barra tem a
+   largura da folha (880 px) e fica centrada como ela, para as ações não passarem da borda da folha em 1920 px */
+.min-barra { display: flex; justify-content: space-between; align-items: center; gap: 10px 12px; flex-wrap: wrap; width: 100%; max-width: 880px; margin: 0 auto; }
 .min-barra-topo { flex: 1 0 100%; }
 .min-barra-info { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .min-barra-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -927,7 +940,8 @@ select.controle { appearance: none; padding-right: 30px; background-image: linea
 .folha-sub { font-size: 12px; line-height: 18px; color: var(--tinta-3); max-width: 70ch; }
 .folha-clausula { margin-bottom: 18px; border-radius: 6px; }
 .folha-clausula-tit { font: 650 13px/20px var(--f-texto); letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 6px; }
-.folha p { margin: 0 0 8px; max-width: 76ch; }
+/* o parágrafo ocupa a largura da folha, que já limita a linha em 880 px */
+.folha p { margin: 0 0 8px; }
 .folha p.alinea { padding-left: 28px; }
 .min-num { font-weight: 650; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .folha-fecho { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--traco); }
@@ -1060,6 +1074,28 @@ select.controle { appearance: none; padding-right: 30px; background-image: linea
 .reg-busca { width: min(320px, 100%); }
 .reg-conta { display: inline-flex; align-items: center; gap: 8px; }
 .reg-area { min-width: 0; }
+
+/* ---------------------------------------------------------------- revisão de 09/12 (itens aprovados em 09/12) */
+/* 2: alvo de toque de 44 px em tela de toque e no celular. A regra mora no fim do estilo do app porque precisa
+   vencer as alturas de 20-componentes.css (botão de 40 e de 32 px, segmento de 30 px) */
+@media (pointer: coarse), (max-width: 720px) {
+  .btn-icone { min-width: 44px; min-height: 44px; }
+  .cab-busca, .btn, .seg-btn { min-height: 44px; }
+  /* 12 px de respiro em cima e embaixo de cada caixa de marcar: a linha inteira, que é o rótulo, vira o alvo */
+  .marcar-terminal { padding-block: 12px; }
+  .caixa-marcar { min-height: 44px; }
+}
+/* abaixo de 960 px a busca é só o ícone, e o alvo fica quadrado */
+@media (pointer: coarse) and (max-width: 960px), (max-width: 720px) { .cab-busca { width: 44px; min-width: 44px; } }
+/* "Pular abertura" e "Rever a abertura" com 44 px no celular. É a mesma regra do painel: a abertura vem de lá e
+   não é tocada, e o estilo do app vem depois do dela no HTML */
+@media (max-width: 640px) { .ab-pular, .ab-rever { min-height: 44px; } }
+
+/* 12: no Terminal, o cartão do volume estica até a altura do "Andamento da negociação", e o gráfico ocupa o que
+   sobra (P.grafico com a opção preencher, em 20-graficos.js) */
+.grade-2 > .visual-esticado { align-self: stretch; }
+.visual-esticado .visual-corpo { flex: 1 1 auto; }
+.grafico-preenche { flex: 1 1 0; }
 
 </style>
 </head>
@@ -1220,6 +1256,12 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
   /* ------------------------------------------------------------------ fontes */
 
   var ATUALIZADO = "06:10";
+  // As bases atualizam todo dia às 06:10. Antes dessa hora, a última atualização ainda é a de ontem.
+  function quandoAtualizou() {
+    var partes = ATUALIZADO.split(":");
+    var atualizacaoDeHoje = noDia(HOJE_MS, Number(partes[0]) + Number(partes[1]) / 60);
+    return (AGORA >= atualizacaoDeHoje ? "hoje" : "ontem") + " às " + ATUALIZADO;
+  }
   var FONTES = [
     { id: "f_oper", nome: "Registros de operação dos terminais", area: "Operação ferroviária", frequencia: "Diária, às 06:10",
       consulta: "SELECT terminal, DATE_TRUNC('month', chegada) AS mes,\n       AVG(EXTRACT(EPOCH FROM liberacao - chegada) / 3600) AS permanencia_h,\n       COUNT(*) AS trens\nFROM consumo.terminais_permanencia\nWHERE chegada >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '24 months'\n  AND chegada < DATE_TRUNC('month', CURRENT_DATE)\nGROUP BY 1, 2;" },
@@ -1619,8 +1661,9 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
         if (antes !== i.estagioPara) lista.push({ t: i.t + 1000, autor: i.autor, tipo: "estagio", sigla: i.sigla, campo: "Estágio da negociação", de: ESTAGIOS[antes].rotulo, para: ESTAGIOS[i.estagioPara].rotulo, detalhe: detalheDoEstagio(ESTAGIOS[antes].rotulo), base: true });
       }
     });
+    // a linha do registro tem a mesma hora da minuta (antes ficava um minuto antes: 10:59 contra 11:00)
     MINUTAS_BASE.forEach(function (m) {
-      lista.push({ t: m.t - 60000, autor: m.autor, tipo: "minuta", sigla: m.sigla, versao: m.versao, cenarioNome: m.cenario.nome, base: true });
+      lista.push({ t: m.t, autor: m.autor, tipo: "minuta", sigla: m.sigla, versao: m.versao, cenarioNome: m.cenario.nome, base: true });
     });
     lista.push({ t: CENARIO_REFERENCIA.t, autor: CENARIO_REFERENCIA.autor, tipo: "cenario", sigla: null, nome: CENARIO_REFERENCIA.nome, detalhe: resumoParams(CENARIO_REFERENCIA.params) + ".", base: true });
     return lista;
@@ -1753,6 +1796,8 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
     fontes: FONTES,
     fonte: function (id) { return fonteMapa[id]; },
     atualizadoAs: ATUALIZADO,
+    // "hoje às 06:10" ou, antes das 06:10, "ontem às 06:10"
+    basesAtualizadas: quandoAtualizou(),
     estagios: ESTAGIOS,
     tiposInteracao: TIPOS_INTERACAO,
     limitesParams: LIMITES_PARAMS,
@@ -1966,14 +2011,19 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
 
   /* ------------------------------------------------------------------ selos */
 
-  function selo(classe, nomeIcone, texto, dicaTexto) {
-    var el = h("span", { class: "selo " + classe, tabindex: "0", role: "note", "aria-label": texto + ". " + dicaTexto }, icone(nomeIcone, 12), h("span", { texto: texto }));
+  // textoCurto: o que o selo mostra em tela estreita, no lugar do texto inteiro (o CSS escolhe qual dos dois aparece)
+  function selo(classe, nomeIcone, texto, dicaTexto, textoCurto) {
+    var el = h("span", { class: "selo " + classe, tabindex: "0", role: "note", "aria-label": texto + ". " + dicaTexto }, icone(nomeIcone, 12),
+      h("span", { class: "selo-txt", texto: texto }),
+      textoCurto ? h("span", { class: "selo-txt-curto", "aria-hidden": "true", texto: textoCurto }) : null);
     dica.ligar(el, function () { return h("span", { texto: dicaTexto }); });
     return el;
   }
-  P.seloIlustrativo = function () { return selo("selo-ilustrativo", "info", "Dados ilustrativos", "Terminais, indicadores, volumes, valores e datas são ilustrativos."); };
+  P.seloIlustrativo = function () { return selo("selo-ilustrativo", "info", "Dados ilustrativos", "Terminais, indicadores, volumes, valores e datas são ilustrativos.", "Ilustrativo"); };
+  // o cadeado mostra "Só leitura" ao lado a partir de 1280 px (20-componentes.css); abaixo disso, só o ícone
   P.seloSoLeitura = function (fonteTexto) {
-    var el = h("span", { class: "selo-leitura", tabindex: "0", role: "note", "aria-label": "Só leitura. " + fonteTexto }, icone("cadeado", 12));
+    var el = h("span", { class: "selo-leitura", tabindex: "0", role: "note", "aria-label": "Só leitura. " + fonteTexto }, icone("cadeado", 12),
+      h("span", { class: "selo-leitura-txt", "aria-hidden": "true", texto: "Só leitura" }));
     dica.ligar(el, function () { return h("span", { texto: fonteTexto }); });
     return el;
   };
@@ -2496,6 +2546,10 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
   function rotuloEixo(v, passo, ind) {
     return (passo < 1 ? fmt.n1(v) : fmt.n0(v)) + (ind.unidade === "%" ? "%" : "");
   }
+  // o mesmo rótulo com a unidade também nas horas ("10 h" e "90%"), para o eixo do comparativo
+  function rotuloEixoComUnidade(v, passo, ind) {
+    return rotuloEixo(v, passo, ind) + (ind.unidade === "h" ? " h" : "");
+  }
   // eixo de 0 até o máximo, em cerca de 4 passos redondos
   function eixoDoZero(maximo) {
     var passo = bonito((maximo || 1) / 4);
@@ -2521,16 +2575,20 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
   P.conteudoDica = conteudoDica;
   P.bonito = bonito;
 
-  // contêiner que mede a largura e redesenha ao redimensionar; o desenho recebe (largura, altura)
-  P.grafico = function (altura, desenhar, rotulo) {
-    var caixa = h("div", { class: "grafico", estilo: { height: altura + "px" } });
-    var anterior = 0;
+  // contêiner que mede a largura e redesenha ao redimensionar; o desenho recebe (largura, altura).
+  // Com opcoes.preencher, o gráfico ocupa a altura que sobra no cartão (.grafico-preenche, em 30-telas.css), e
+  // "altura" passa a ser a altura mínima.
+  P.grafico = function (altura, desenhar, rotulo, opcoes) {
+    var preencher = !!(opcoes && opcoes.preencher);
+    var caixa = h("div", { class: "grafico" + (preencher ? " grafico-preenche" : ""), estilo: preencher ? { minHeight: altura + "px" } : { height: altura + "px" } });
+    var anterior = "";
     function pintar() {
       var w = caixa.clientWidth;
-      if (!w || w === anterior) return;
-      anterior = w;
+      var alturaAtual = preencher ? Math.max(altura, caixa.clientHeight) : altura;
+      if (!w || w + "x" + alturaAtual === anterior) return;
+      anterior = w + "x" + alturaAtual;
       P.limpar(caixa);
-      var el = P.seguro(function () { return desenhar(w, altura); });
+      var el = P.seguro(function () { return desenhar(w, alturaAtual); });
       if (el && el.setAttribute && rotulo && el.tagName === "svg") { el.setAttribute("role", "img"); el.setAttribute("aria-label", rotulo); }
       caixa.appendChild(el);
     }
@@ -2557,11 +2615,13 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
     svg.appendChild(capa);
   }
 
-  // Rótulo de mês no eixo: de 3 em 3 meses (de 6 em 6 em tela estreita), do último para o primeiro. Todos
+  // Rótulo de mês no eixo: de 3 em 3 meses (de 12 em 12 em tela estreita), do último para o primeiro. Todos
   // centrados no mês; o último encosta na borda direita sem passar dela, e um rótulo que encostaria no da
   // direita é pulado (antes, o último ancorado no fim colava no anterior: "ago de 26nov de 26").
+  // Em tela estreita o passo era de 6 meses, e o último rótulo, puxado para dentro da borda, tirava o vizinho:
+  // o eixo mostrava "mai de 25", "nov de 25" e "nov de 26", sem "mai de 26". Com 12 meses o passo fica constante.
   function rotularMeses(svg, meses, x, yTexto, W) {
-    var passo = W < 520 ? 6 : 3;
+    var passo = W < 520 ? 12 : 3;
     var bordaEsquerda = Infinity;
     for (var i = meses.length - 1; i >= 0; i -= passo) {
       var texto = fmt.mesAno(meses[i]);
@@ -2689,7 +2749,8 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
   P.graficoComparativo = function (itens, ind) {
     var linhaH = 38;
     var rotulo = ind.nome + " dos terminais de terceiros e dos terminais próprios, com o nível de serviço proposto";
-    return P.grafico(itens.length * linhaH + 40, function (W, H) {
+    // 8 px a mais embaixo: o rótulo de baixo da última linha encostava no eixo
+    return P.grafico(itens.length * linhaH + 48, function (W, H) {
       var estreito = W < 520;
       var m = { l: estreito ? 64 : 200, r: estreito ? 78 : 150, t: 22, b: 24 };
       var valores = itens.map(function (i) { return i.valor; }).filter(naoNulo).concat([ind.sla]);
@@ -2707,7 +2768,7 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
       var k = 0;
       for (var v = x0; v <= x1 + 1e-9; v += passo) {
         svg.appendChild(s("line", { x1: x(v), x2: x(v), y1: m.t, y2: H - m.b, class: k === 0 ? "g-eixo" : "g-grade" }));
-        if (!estreito || k % 2 === 0) svg.appendChild(textoSvg(x(v), H - 6, rotuloEixo(v, passo, ind), "g-num", "middle"));
+        if (!estreito || k % 2 === 0) svg.appendChild(textoSvg(x(v), H - 6, rotuloEixoComUnidade(v, passo, ind), "g-num", "middle"));
         k++;
       }
       svg.appendChild(s("line", { x1: xS, x2: xS, y1: m.t - 8, y2: H - m.b, class: "g-sla" }));
@@ -2791,7 +2852,8 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
 
   /* ------------------------------------------------------------------ volume programado e carregado */
 
-  P.graficoVolume = function (t) {
+  // opcoes.preencher: o gráfico ocupa a altura do cartão, com 220 px no mínimo (ver P.grafico)
+  P.graficoVolume = function (t, opcoes) {
     var dados = t.historico;
     return P.grafico(220, function (W, H) {
       var m = { l: 46, r: 10, t: 12, b: 26 };
@@ -2815,7 +2877,7 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
         return [fmt.mesAnoLongo(d.mes), [["Programado", fmt.n1(d.programado) + " mil t"], ["Carregado", fmt.n1(d.carregado) + " mil t"], ["Carregado sobre o programado", fmt.pct(d.volume)], ["Trens atendidos", fmt.n0(d.trens)]]];
       });
       return svg;
-    }, "Volume programado e carregado em cada mês, em mil t, de " + t.nome);
+    }, "Volume programado e carregado em cada mês, em mil t, de " + t.nome, opcoes);
   };
 
   /* ------------------------------------------------------------------ tabela alternativa */
@@ -3046,7 +3108,8 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
       h("span", { class: "conta-txt" }, h("strong", { texto: c.nome }), h("span", { texto: c.papel === "coordenacao" ? "Coordenação" : "Gestão de terminais" })),
       icone("baixo", 14)));
     P.limpar(el.avatarCab);
-    el.avatarCab.appendChild(P.avatar(c, 30));
+    // o avatar do cabeçalho só aparece no celular, e com 40 px ele fica perto do alvo de toque de 44 px
+    el.avatarCab.appendChild(P.avatar(c, 40));
     el.avatarCab.setAttribute("aria-label", "Menu da conta de " + c.nome);
     el.avatarCab.title = c.nome;
   }
@@ -3070,7 +3133,7 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
     el.cabecalho = h("header", { class: "cabecalho" },
       h("div", { class: "cab-esq" }, el.titulo, h("span", { class: "cab-data", texto: fmt.dataExtenso(Date.now()) })),
       h("div", { class: "cab-dir" },
-        h("span", { class: "cab-bases" }, icone("cadeado", 13), h("span", { class: "cab-bases-txt", texto: "Bases atualizadas hoje às " + D.atualizadoAs })),
+        h("span", { class: "cab-bases" }, icone("cadeado", 13), h("span", { class: "cab-bases-txt", texto: "Bases atualizadas " + D.basesAtualizadas })),
         P.seloIlustrativo(), el.btnBusca, el.btnTema, el.avatarCab));
     el.conteudo = h("main", { class: "conteudo", id: "conteudo", tabindex: "-1" });
     el.principal = h("div", { class: "principal" }, el.cabecalho, el.conteudo);
@@ -3562,19 +3625,23 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
     });
   }
 
+  // O cartão do volume estica até a altura do "Andamento da negociação", ao lado, e o gráfico ocupa essa altura
+  // (antes sobravam cerca de 300 px vazios embaixo dele)
   function visualVolume(t) {
-    return P.visual({
+    var visual = P.visual({
       titulo: "Volume programado e carregado",
       sub: "Os volumes estão em mil t por mês, e a simulação calcula o bônus por tonelada sobre o volume carregado.",
       lado: P.seloSoLeitura(P.textoLeitura("f_volume")),
       legenda: P.legenda([["leg-barra-ref", "Programado"], ["leg-barra", "Carregado"]]),
-      grafico: P.graficoVolume(t),
+      grafico: P.graficoVolume(t, { preencher: true }),
       tabela: function () {
         return P.tabela(["Mês", "Programado (mil t)", "Carregado (mil t)", "Carregado sobre o programado", "Trens"], t.historico.map(function (m) {
           return [fmt.mesAnoLongo(m.mes), fmt.n1(m.programado), fmt.n1(m.carregado), fmt.pct(m.volume), fmt.n0(m.trens)];
         }).reverse(), { cartoes: true, rotulo: "Volume mensal de " + t.nome });
       }
     });
+    visual.classList.add("visual-esticado");
+    return visual;
   }
 
   function blocoNegociacao(t, conta) {
@@ -3813,7 +3880,7 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
       return h("label", { class: "marcar-terminal", estilo: { "--cor": "var(" + t.cor + ")" } }, cx, h("i", { class: "ponto-id", "aria-hidden": "true" }), h("span", { texto: t.nome }));
     });
 
-    var nome = h("input", { class: "controle", id: "sim-nome", type: "text", maxlength: "60", placeholder: "Ex.: Meta de 16 h com R$ 0,70/t", "aria-describedby": "sim-nome-erro" });
+    var nome = h("input", { class: "controle", id: "sim-nome", type: "text", maxlength: "60", autocomplete: "off", placeholder: "Ex.: Meta de 16 h com R$ 0,70/t", "aria-describedby": "sim-nome-erro" });
     var erroNome = h("span", { class: "campo-erro", id: "sim-nome-erro", hidden: true });
     var salvar = h("button", { class: "btn btn-primario", type: "button", "data-acao": "salvar-cenario" }, icone("salvar", 16), h("span", { texto: "Salvar cenário" }));
     salvar.addEventListener("click", function () {
@@ -4186,8 +4253,9 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
     }));
   }
 
-  // mostra uma minuta já gerada; com animar, refaz o trabalho do agente passo a passo
-  function areaDocumento(minuta, ctx, animar) {
+  // mostra uma minuta já gerada; com animar, refaz o trabalho do agente passo a passo. aoConcluir (opcional) roda
+  // quando a minuta fica pronta na tela: no fim da animação, ou na hora quando não há animação
+  function areaDocumento(minuta, ctx, animar, aoConcluir) {
     var doc = D.minuta.montar(minuta.sigla, minuta.cenario, { versao: minuta.versao, t: minuta.t });
     var autor = D.conta(minuta.autor);
     var f = folha(doc, autor ? autor.nome : "");
@@ -4195,6 +4263,7 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
     if (!animar || P.reduzMovimento()) {
       area.appendChild(barraDoDocumento(doc, minuta, ctx));
       area.appendChild(f.el);
+      if (aoConcluir) aoConcluir();
       return area;
     }
     var lista = passosDoAgente(doc);
@@ -4229,6 +4298,7 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
       P.limpar(painelPassos).appendChild(resumo);
       grade.classList.add("concluida");
       barraVaga.appendChild(barraDoDocumento(doc, minuta, ctx));
+      if (aoConcluir) aoConcluir();
     }, 200 + lista.length * passoMs + 120));
     return area;
   }
@@ -4257,18 +4327,28 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
 
       var areaDoc = h("div", { class: "min-area" });
       var botaoGerar = h("button", { class: "btn btn-primario", type: "button", "data-acao": "gerar-minuta", disabled: !pode }, P.marcaIA(16), h("span", { texto: lista.length ? "Gerar nova versão" : "Gerar a minuta" }));
+      // O botão fica desabilitado enquanto o agente gera a minuta, e por no mínimo TRAVA_GERAR_MS. Antes ele voltava
+      // em 400 ms, e um clique duplo um pouco mais lento gerava duas versões.
+      var TRAVA_GERAR_MS = 1000;
       botaoGerar.addEventListener("click", function () {
         if (!pode) return;
         cancelarAnimacao();
         botaoGerar.disabled = true;
+        var liberaEm = performance.now() + TRAVA_GERAR_MS;
+        function liberarBotao() {
+          animacao.timers.push(setTimeout(function () {
+            botaoGerar.disabled = false;
+            P.limpar(botaoGerar);
+            P.anexar(botaoGerar, [P.marcaIA(16), h("span", { texto: "Gerar nova versão" })]);
+          }, Math.max(0, liberaEm - performance.now())));
+        }
         var m = D.acoes.gerarMinuta(ctx.conta.id, sigla, seletorCenario.value);
         P.definirParam("minuta", m.id);
         P.definirParam("cenario", seletorCenario.value);
-        P.limpar(areaDoc).appendChild(areaDocumento(m, ctx, true));
+        P.limpar(areaDoc).appendChild(areaDocumento(m, ctx, true, liberarBotao));
         // a lista de terminais já se atualizou pelo aoMudar; as versões trocam aqui, porque a selecionada mudou
         var novasVersoes = versoes(c.minutas(sigla), m, sigla) || h("span");
         versoesEl.replaceWith(novasVersoes); versoesEl = novasVersoes;
-        animacao.timers.push(setTimeout(function () { botaoGerar.disabled = false; P.limpar(botaoGerar); P.anexar(botaoGerar, [P.marcaIA(16), h("span", { texto: "Gerar nova versão" })]); }, 400));
       });
 
       if (minutaSel) areaDoc.appendChild(P.seguro(function () { return areaDocumento(minutaSel, ctx, false); }));
@@ -4394,7 +4474,7 @@ window.RUMO_LOGO_PATHS = ["M-0.000109514 25.8154H6.38353V16.8099C6.38353 13.2851
     var texto = h("textarea", { class: "controle", id: "int-texto", rows: "3", "aria-describedby": "int-texto-erro", placeholder: "Ex.: Reunião com o terminal para discutir a meta de permanência.", "data-foco-inicial": "true" });
     texto.value = o.texto || "";
     var erroTexto = h("span", { class: "campo-erro", id: "int-texto-erro", hidden: true, texto: "Descreva o que houve nesta interação." });
-    var proximo = h("input", { class: "controle", type: "text", id: "int-proximo", value: o.proximo || "", placeholder: "Ex.: Enviar a minuta ao jurídico da Rumo.", "aria-describedby": "int-proximo-ajuda" });
+    var proximo = h("input", { class: "controle", type: "text", id: "int-proximo", value: o.proximo || "", autocomplete: "off", placeholder: "Ex.: Enviar a minuta ao jurídico da Rumo.", "aria-describedby": "int-proximo-ajuda" });
     var prazo = h("input", { class: "controle", type: "date", id: "int-prazo", "aria-describedby": "int-prazo-erro" });
     var erroPrazo = h("span", { class: "campo-erro", id: "int-prazo-erro", hidden: true, texto: "O prazo do próximo passo não pode ser anterior à data da interação." });
     var estagioAlvo = o.estagioPara !== undefined ? o.estagioPara : neg.estagio;
